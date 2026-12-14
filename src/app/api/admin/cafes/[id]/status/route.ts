@@ -13,7 +13,8 @@ export async function PATCH(
     }
 
     const { id } = await context.params;
-    const { isAcceptingOrders, subscriptionStatus } = await req.json();
+    const { isAcceptingOrders, subscriptionStatus, canAddMenuItems, canAddCategories } =
+      await req.json();
 
     const cafe = await prisma.cafe.findUnique({
       where: { id },
@@ -29,6 +30,16 @@ export async function PATCH(
         await tx.cafe.update({
           where: { id },
           data: { isAcceptingOrders },
+        });
+      }
+
+      if (typeof canAddMenuItems === "boolean" || typeof canAddCategories === "boolean") {
+        await tx.cafe.update({
+          where: { id },
+          data: {
+            ...(typeof canAddMenuItems === "boolean" ? { canAddMenuItems } : {}),
+            ...(typeof canAddCategories === "boolean" ? { canAddCategories } : {}),
+          },
         });
       }
 

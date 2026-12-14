@@ -9,6 +9,7 @@ import {
   RefreshCw,
   X,
   AlertCircle,
+  Lock,
   ArrowRight,
   Search,
   Layers,
@@ -35,6 +36,7 @@ interface Category {
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [canAddCategories, setCanAddCategories] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Add Category Modal State
@@ -77,6 +79,7 @@ export default function CategoriesPage() {
       if (res.ok) {
         const data = await res.json();
         setCategories(data.categories || []);
+        if (data.permissions) setCanAddCategories(!!data.permissions.canAddCategories);
       } else {
         // Fallback to menu API if needed
         const menuRes = await fetch("/api/dashboard/menu");
@@ -275,16 +278,26 @@ export default function CategoriesPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setAddModalError(null);
-            setShowAddModal(true);
-          }}
-          className="px-4 py-2.5 bg-[#2B1D18] hover:bg-[#3D2B24] text-[#FAF5EC] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4 text-[#C58B5B]" />
-          <span>New Category</span>
-        </button>
+        {canAddCategories ? (
+          <button
+            onClick={() => {
+              setAddModalError(null);
+              setShowAddModal(true);
+            }}
+            className="px-4 py-2.5 bg-[#2B1D18] hover:bg-[#3D2B24] text-[#FAF5EC] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm self-start sm:self-auto cursor-pointer"
+          >
+            <Plus className="w-4 h-4 text-[#C58B5B]" />
+            <span>New Category</span>
+          </button>
+        ) : (
+          <span
+            title="Adding new categories is disabled for your cafe. Contact support."
+            className="px-4 py-2.5 bg-stone-200 text-stone-500 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-not-allowed self-start sm:self-auto"
+          >
+            <Lock className="w-4 h-4" />
+            <span>Adding Categories Locked</span>
+          </span>
+        )}
       </div>
 
       {/* Filter and overview banner */}
@@ -339,7 +352,7 @@ export default function CategoriesPage() {
             >
               Clear Search
             </button>
-          ) : (
+          ) : canAddCategories ? (
             <button
               onClick={() => setShowAddModal(true)}
               className="px-4 py-2 bg-[#2B1D18] hover:bg-[#3D2B24] text-[#FAF5EC] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
@@ -347,7 +360,7 @@ export default function CategoriesPage() {
               <Plus className="w-4 h-4 text-[#C58B5B]" />
               <span>Add First Category</span>
             </button>
-          )}
+          ) : null}
         </div>
       ) : (
         /* Categories Cards Grid */

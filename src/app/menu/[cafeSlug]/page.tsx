@@ -135,6 +135,8 @@ export default function CustomerMenuPage({
   // Cart State
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"PAY_AT_COUNTER" | "UPI_ONLINE">("PAY_AT_COUNTER");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -268,6 +270,10 @@ export default function CustomerMenuPage({
 
   // Submit Order
   const handlePlaceOrder = async () => {
+    if (!customerName.trim()) {
+      setOrderError("Please enter your name so the server knows who to serve.");
+      return;
+    }
     if (!currentTable) {
       setOrderError("Dining table is required.");
       return;
@@ -284,6 +290,8 @@ export default function CustomerMenuPage({
       const payload = {
         cafeId: cafe?.id,
         tableId: currentTable.id,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim() || undefined,
         notes: customerNotes.trim() || undefined,
         paymentMethod,
         items: cart.map((item) => ({
@@ -946,6 +954,37 @@ export default function CustomerMenuPage({
 
               {/* Guest Information Form */}
               <div className="pt-4 border-t border-[#E6DCCE] space-y-3">
+                <span className="block text-xs font-bold uppercase tracking-wider text-[#2B1D18]">
+                  Guest Details
+                </span>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#24211F]/70 mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Liam or Table Contact"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="w-full p-2.5 text-xs bg-[#FAF5EC]/70 border border-[#E6DCCE] rounded-xl focus:outline-none focus:border-[#C58B5B]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#24211F]/70 mb-1">
+                    Phone Number (Optional for order updates)
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="w-full p-2.5 text-xs bg-[#FAF5EC]/70 border border-[#E6DCCE] rounded-xl focus:outline-none focus:border-[#C58B5B]"
+                  />
+                </div>
+
                 {/* Payment preference */}
                 <div>
                   <label className="block text-[11px] font-semibold text-[#24211F]/70 mb-1">

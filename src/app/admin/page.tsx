@@ -26,6 +26,8 @@ interface PlatformCafe {
   city?: string | null;
   createdAt: string;
   isAcceptingOrders: boolean;
+  canAddMenuItems: boolean;
+  canAddCategories: boolean;
   owner: {
     id: string;
     name: string;
@@ -102,6 +104,26 @@ export default function SuperAdminPage() {
   useEffect(() => {
     fetchAdminData();
   }, [router]);
+
+  const handleTogglePermission = async (
+    cafeId: string,
+    field: "canAddMenuItems" | "canAddCategories",
+    value: boolean
+  ) => {
+    // Optimistic update
+    setCafes((prev) => prev.map((c) => (c.id === cafeId ? { ...c, [field]: value } : c)));
+    try {
+      const res = await fetch(`/api/admin/cafes/${cafeId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: value }),
+      });
+      if (!res.ok) throw new Error("Failed");
+    } catch (err) {
+      console.error("Toggle permission error:", err);
+      await fetchAdminData(); // revert to server state
+    }
+  };
 
   const handleToggleCafeStatus = async (cafeId: string, currentStatus: boolean) => {
     setUpdatingCafeId(cafeId);
@@ -300,6 +322,7 @@ export default function SuperAdminPage() {
                   <th className="p-3">Orders Handled</th>
                   <th className="p-3">Total GMV</th>
                   <th className="p-3">Status</th>
+                  <th className="p-3">Menu Permissions</th>
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -350,6 +373,33 @@ export default function SuperAdminPage() {
                       >
                         {cafe.isAcceptingOrders ? "Active" : "Suspended"}
                       </span>
+                    </td>
+
+                    <td className="p-3">
+                      <div className="space-y-1.5 text-[11px] text-[#24211F]/80">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={cafe.canAddMenuItems}
+                            onChange={(e) =>
+                              handleTogglePermission(cafe.id, "canAddMenuItems", e.target.checked)
+                            }
+                            className="accent-[#2B1D18]"
+                          />
+                          <span>Can add items</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={cafe.canAddCategories}
+                            onChange={(e) =>
+                              handleTogglePermission(cafe.id, "canAddCategories", e.target.checked)
+                            }
+                            className="accent-[#2B1D18]"
+                          />
+                          <span>Can add categories</span>
+                        </label>
+                      </div>
                     </td>
 
                     <td className="p-3 text-right">

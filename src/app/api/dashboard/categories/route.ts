@@ -20,7 +20,19 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ categories });
+    const cafePerms = await prisma.cafe.findUnique({
+      where: { id: session.cafeId },
+      select: { canAddMenuItems: true, canAddCategories: true },
+    });
+    const isSuper = session.role === "SUPER_ADMIN";
+
+    return NextResponse.json({
+      categories,
+      permissions: {
+        canAddMenuItems: isSuper || (cafePerms?.canAddMenuItems ?? true),
+        canAddCategories: isSuper || (cafePerms?.canAddCategories ?? true),
+      },
+    });
   } catch (error) {
     console.error("Get categories error:", error);
     return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
@@ -32,6 +44,19 @@ export async function POST(req: NextRequest) {
     const session = await getSession();
     if (!session || !session.cafeId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (session.role !== "SUPER_ADMIN") {
+      const cafePerms = await prisma.cafe.findUnique({
+        where: { id: session.cafeId },
+        select: { canAddCategories: true },
+      });
+      if (cafePerms && !cafePerms.canAddCategories) {
+        return NextResponse.json(
+          { error: "Adding new categories is disabled for your cafe. Please contact support." },
+          { status: 403 }
+        );
+      }
     }
 
     const { name, description, sortOrder = 0 } = await req.json();

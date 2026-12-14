@@ -13,6 +13,7 @@ import {
   X,
   RefreshCw,
   AlertCircle,
+  Lock,
   Camera,
   UploadCloud,
   Link as LinkIcon,
@@ -74,6 +75,7 @@ const isUnoptimized = (url?: string | null) => {
 export default function MenuManagementPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [canAddItems, setCanAddItems] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("all");
 
@@ -125,6 +127,7 @@ export default function MenuManagementPage() {
       if (res.ok) {
         const data = await res.json();
         setCategories(data.categories || []);
+        if (data.permissions) setCanAddItems(!!data.permissions.canAddMenuItems);
         if (data.categories?.length > 0 && !formData.categoryId) {
           setFormData((prev) => ({ ...prev, categoryId: data.categories[0].id }));
         }
@@ -481,13 +484,23 @@ export default function MenuManagementPage() {
             <span>Manage Categories</span>
           </Link>
 
-          <button
-            onClick={handleOpenCreateModal}
-            className="px-4 py-2 bg-[#2B1D18] hover:bg-[#3D2B24] text-[#FAF5EC] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
-          >
-            <Plus className="w-4 h-4 text-[#C58B5B]" />
-            <span>Create Menu Item</span>
-          </button>
+          {canAddItems ? (
+            <button
+              onClick={handleOpenCreateModal}
+              className="px-4 py-2 bg-[#2B1D18] hover:bg-[#3D2B24] text-[#FAF5EC] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
+            >
+              <Plus className="w-4 h-4 text-[#C58B5B]" />
+              <span>Create Menu Item</span>
+            </button>
+          ) : (
+            <span
+              title="Adding new items is disabled for your cafe. Contact support."
+              className="px-4 py-2 bg-stone-200 text-stone-500 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-not-allowed"
+            >
+              <Lock className="w-4 h-4" />
+              <span>Adding Items Locked</span>
+            </span>
+          )}
         </div>
       </div>
 

@@ -43,6 +43,9 @@ model Cafe {
   googleReviewUrl      String?
   whatsappNotificationsEnabled Boolean @default(true)
   managerWhatsappPhone String?
+  // Super-admin controlled permissions: can this cafe's own users add new items / categories?
+  canAddMenuItems      Boolean          @default(true)
+  canAddCategories     Boolean          @default(true)
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
 

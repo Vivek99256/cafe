@@ -44,6 +44,8 @@ export async function GET() {
         city: cafe.city,
         createdAt: cafe.createdAt,
         isAcceptingOrders: cafe.isAcceptingOrders,
+        canAddMenuItems: cafe.canAddMenuItems,
+        canAddCategories: cafe.canAddCategories,
         owner: owner
           ? { id: owner.id, name: owner.name, email: owner.email, phone: owner.phone }
           : null,
