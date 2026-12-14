@@ -91,12 +91,12 @@ interface OrderData {
   feedback?: FeedbackData | null;
 }
 
+// 3-stage flow: received -> confirmed by staff -> served.
+// Legacy PREPARING / READY orders are shown as "confirmed".
 const ORDER_STEPS = [
-  { key: "PENDING", title: "Order Received", desc: "Sent to kitchen counter" },
-  { key: "ACCEPTED", title: "Confirmed", desc: "Accepted by staff" },
-  { key: "PREPARING", title: "Handcrafting", desc: "Barista & kitchen preparing" },
-  { key: "READY", title: "Ready for Table", desc: "Plated & served shortly" },
-  { key: "SERVED", title: "Served & Complete", desc: "Delivered to your table" },
+  { key: "PENDING", title: "Order Received", desc: "Sent to the kitchen, waiting for confirmation" },
+  { key: "ACCEPTED", title: "Confirmed", desc: "Accepted by staff and being prepared" },
+  { key: "SERVED", title: "Served", desc: "Delivered to your table. Enjoy!" },
 ];
 
 export default function OrderTrackingPage({
@@ -291,7 +291,7 @@ export default function OrderTrackingPage({
   }
 
   const currentStatusMeta = getStatusDetails(order.status);
-  const currentStepIndex = ORDER_STEPS.findIndex((s) => s.key === order.status);
+  const currentStepIndex = order.status === "SERVED" ? 2 : order.status === "PENDING" ? 0 : 1;
 
   // Consolidated table orders calculations
   const isMultiOrderTable = tableOrders.length > 1;
@@ -449,7 +449,7 @@ export default function OrderTrackingPage({
         {order.status !== "CANCELLED" ? (
           <div className="bg-[#FFFDF9] rounded-2xl border border-[#E6DCCE] p-6 shadow-sm">
             <h3 className="font-serif font-bold text-sm text-[#2B1D18] mb-6">
-              Live Preparation Timeline
+              Live Order Status
             </h3>
 
             <div className="space-y-6 relative before:absolute before:left-3.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-[#E6DCCE]">

@@ -40,21 +40,21 @@ export function getStatusDetails(status: string) {
   switch (status) {
     case "PENDING":
       return {
-        label: "Pending Approval",
+        label: "Order Received",
         color: "bg-amber-100 text-amber-800 border-amber-300",
         badgeBg: "#FEF3C7",
         badgeColor: "#92400E",
         step: 1,
-        description: "Sent to the kitchen. Waiting for barista or chef acceptance.",
+        description: "Sent to the kitchen. Waiting for staff to confirm your order.",
       };
     case "ACCEPTED":
       return {
-        label: "Accepted",
+        label: "Confirmed",
         color: "bg-blue-100 text-blue-800 border-blue-300",
         badgeBg: "#DBEAFE",
         badgeColor: "#1E40AF",
         step: 2,
-        description: "Order accepted by staff. Queued for prep.",
+        description: "Your order is confirmed and being prepared. We'll bring it to your table shortly.",
       };
     case "PREPARING":
       return {

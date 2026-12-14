@@ -16,9 +16,9 @@ export async function POST(req: NextRequest) {
       items,
     } = body;
 
-    if (!cafeId || !tableId || !customerName || !items || !Array.isArray(items) || items.length === 0) {
+    if (!cafeId || !tableId || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
-        { error: "Invalid order payload. Table, name, and items are required." },
+        { error: "Invalid order payload. Table and items are required." },
         { status: 400 }
       );
     }
@@ -186,7 +186,11 @@ export async function POST(req: NextRequest) {
           orderNumber,
           cafeId,
           tableId,
-          customerName: customerName.trim(),
+          // Guests are identified by their table; fall back to the table number
+          customerName:
+            typeof customerName === "string" && customerName.trim()
+              ? customerName.trim()
+              : `Table ${table.tableNumber}`,
           customerPhone: customerPhone ? customerPhone.trim() : null,
           customerEmail: customerEmail ? customerEmail.trim() : null,
           status: "PENDING",

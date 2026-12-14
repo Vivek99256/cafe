@@ -3,15 +3,14 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   BellRing,
+  Check,
   CheckCircle2,
   Clock,
   Printer,
   RefreshCw,
   Search,
   Volume2,
-  Check,
   X,
-  Play,
   Filter,
   Eye,
   AlertCircle,
@@ -371,11 +370,11 @@ export default function LiveOrdersPage() {
     setTimeout(() => setCopiedOrderId(null), 2500);
   };
 
-  // Group into Kanban Columns
+  // Board: open orders (Pending -> Confirmed) -> Served.
+  // Any legacy PREPARING / READY orders are treated as "confirmed".
+  const OPEN_STATUSES = ["PENDING", "ACCEPTED", "PREPARING", "READY"];
+  const openOrders = orders.filter((o) => OPEN_STATUSES.includes(o.status));
   const pendingOrders = orders.filter((o) => o.status === "PENDING");
-  const acceptedOrders = orders.filter((o) => o.status === "ACCEPTED");
-  const preparingOrders = orders.filter((o) => o.status === "PREPARING");
-  const readyOrders = orders.filter((o) => o.status === "READY");
   const servedOrders = orders.filter((o) => o.status === "SERVED");
 
   // Multi-order tables metrics
@@ -498,7 +497,7 @@ export default function LiveOrdersPage() {
                 : "bg-[#FAF5EC] border border-[#E6DCCE] text-[#24211F]/70 hover:text-[#2B1D18]"
             }`}
           >
-            Live Board (All 5 Stages)
+            Live Board
           </button>
 
           {/* Dedicated Table Tabs & Combined Bills Filter Button */}
@@ -539,7 +538,7 @@ export default function LiveOrdersPage() {
                 : "bg-[#FAF5EC] border border-[#E6DCCE] text-[#24211F]/70 hover:text-[#2B1D18]"
             }`}
           >
-            Kitchen Queue ({pendingOrders.length + acceptedOrders.length + preparingOrders.length + readyOrders.length})
+            Kitchen Queue ({openOrders.length})
           </button>
 
           <button
@@ -825,22 +824,22 @@ export default function LiveOrdersPage() {
           )}
         </div>
       ) : viewMode === "kanban" ? (
-        /* 5-COLUMN KANBAN BOARD VIEW */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
+        /* 2-COLUMN KANBAN BOARD VIEW */
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           {/* Column 1: Pending */}
           <div className="space-y-3 min-w-0">
             <div className="flex items-center justify-between p-2.5 bg-amber-50 rounded-xl border border-amber-200">
               <span className="font-bold text-xs text-amber-900 flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-amber-600 animate-ping" />
-                1. New Pending
+                1. Pending &amp; Confirmed
               </span>
               <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">
-                {pendingOrders.length}
+                {openOrders.length}
               </span>
             </div>
 
             <div className="space-y-3">
-              {pendingOrders.map((order) => (
+              {openOrders.map((order) => (
                 <OrderCard
                   key={order.id}
                   order={order}
@@ -851,7 +850,7 @@ export default function LiveOrdersPage() {
                   onPrintReceipt={() => openOrderBill(order)}
                 />
               ))}
-              {pendingOrders.length === 0 && (
+              {openOrders.length === 0 && (
                 <div className="text-center py-8 text-xs text-[#24211F]/40 border border-dashed border-[#E6DCCE] rounded-xl">
                   No new pending orders
                 </div>
@@ -859,108 +858,12 @@ export default function LiveOrdersPage() {
             </div>
           </div>
 
-          {/* Column 2: Accepted & Queued */}
-          <div className="space-y-3 min-w-0">
-            <div className="flex items-center justify-between p-2.5 bg-blue-50 rounded-xl border border-blue-200">
-              <span className="font-bold text-xs text-blue-900 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-blue-600" />
-                2. Accepted
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-blue-200 text-blue-900 text-xs font-bold">
-                {acceptedOrders.length}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {acceptedOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  tableTab={orderTabMap.get(order.id)}
-                  updatingId={updatingId}
-                  onStatusUpdate={handleUpdateStatus}
-                  onPrintKOT={() => setPrintKOTOrder(order)}
-                  onPrintReceipt={() => openOrderBill(order)}
-                />
-              ))}
-              {acceptedOrders.length === 0 && (
-                <div className="text-center py-8 text-xs text-[#24211F]/40 border border-dashed border-[#E6DCCE] rounded-xl">
-                  Queue is clear
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Column 3: In Prep */}
-          <div className="space-y-3 min-w-0">
-            <div className="flex items-center justify-between p-2.5 bg-purple-50 rounded-xl border border-purple-200">
-              <span className="font-bold text-xs text-purple-900 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-purple-600 animate-pulse" />
-                3. Kitchen Prep
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-purple-200 text-purple-900 text-xs font-bold">
-                {preparingOrders.length}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {preparingOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  tableTab={orderTabMap.get(order.id)}
-                  updatingId={updatingId}
-                  onStatusUpdate={handleUpdateStatus}
-                  onPrintKOT={() => setPrintKOTOrder(order)}
-                  onPrintReceipt={() => openOrderBill(order)}
-                />
-              ))}
-              {preparingOrders.length === 0 && (
-                <div className="text-center py-8 text-xs text-[#24211F]/40 border border-dashed border-[#E6DCCE] rounded-xl">
-                  No active prep tickets
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Column 4: Ready for Table */}
-          <div className="space-y-3 min-w-0">
-            <div className="flex items-center justify-between p-2.5 bg-emerald-50 rounded-xl border border-emerald-200">
-              <span className="font-bold text-xs text-emerald-900 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                4. Ready to Serve
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-xs font-bold">
-                {readyOrders.length}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {readyOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  tableTab={orderTabMap.get(order.id)}
-                  updatingId={updatingId}
-                  onStatusUpdate={handleUpdateStatus}
-                  onPrintKOT={() => setPrintKOTOrder(order)}
-                  onPrintReceipt={() => openOrderBill(order)}
-                />
-              ))}
-              {readyOrders.length === 0 && (
-                <div className="text-center py-8 text-xs text-[#24211F]/40 border border-dashed border-[#E6DCCE] rounded-xl">
-                  No staged orders
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Column 5: Served & Billed */}
+          {/* Column 2: Served & Billed */}
           <div className="space-y-3 min-w-0">
             <div className="flex items-center justify-between p-2.5 bg-stone-100 rounded-xl border border-stone-300">
               <span className="font-bold text-xs text-stone-900 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-stone-700" />
-                5. Served & Billed
+                2. Served & Billed
               </span>
               <span className="px-2 py-0.5 rounded-full bg-stone-300 text-stone-900 text-xs font-bold">
                 {servedOrders.length}
@@ -1090,31 +993,15 @@ export default function LiveOrdersPage() {
                               onClick={() => handleUpdateStatus(order.id, "ACCEPTED")}
                               className="px-2 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-bold"
                             >
-                              Accept
+                              Confirm
                             </button>
                           )}
-                          {order.status === "ACCEPTED" && (
-                            <button
-                              onClick={() => handleUpdateStatus(order.id, "PREPARING")}
-                              className="px-2 py-1 bg-purple-600 text-white rounded-lg text-[10px] font-bold"
-                            >
-                              Start Prep
-                            </button>
-                          )}
-                          {order.status === "PREPARING" && (
-                            <button
-                              onClick={() => handleUpdateStatus(order.id, "READY")}
-                              className="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold"
-                            >
-                              Ready
-                            </button>
-                          )}
-                          {order.status === "READY" && (
+                          {OPEN_STATUSES.includes(order.status) && order.status !== "PENDING" && (
                             <button
                               onClick={() => handleUpdateStatus(order.id, "SERVED")}
                               className="px-2 py-1 bg-stone-800 text-white rounded-lg text-[10px] font-bold"
                             >
-                              Serve
+                              Mark Served
                             </button>
                           )}
                           {order.status === "SERVED" && order.paymentStatus !== "PAID" && (
@@ -1618,9 +1505,16 @@ function OrderCard({
           <span className="block font-serif font-bold text-sm text-[#2B1D18]">
             #{order.orderNumber}
           </span>
-          <span className="text-[11px] font-bold text-[#C58B5B]">
-            Table {order.table.tableNumber}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-[#C58B5B]">
+              Table {order.table.tableNumber}
+            </span>
+            {order.status !== "PENDING" && order.status !== "SERVED" && order.status !== "CANCELLED" && (
+              <span className="px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200 text-[9px] font-bold">
+                CONFIRMED
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="text-right">
@@ -1738,16 +1632,41 @@ function OrderCard({
 
         {/* Row 2: Primary Workflow Action Button (Full width, clear touch-targets, zero overflow) */}
         <div className="w-full">
-          {order.status === "PENDING" && (
+          {order.status !== "SERVED" && order.status !== "CANCELLED" && (
             <div className="flex items-center gap-1.5 w-full">
-              <button
-                onClick={() => onStatusUpdate(order.id, "ACCEPTED")}
-                disabled={isUpdating}
-                className="flex-1 py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-              >
-                <Check className="w-3.5 h-3.5 shrink-0" />
-                <span>Accept Order</span>
-              </button>
+              {order.status !== "PENDING" && order.customerPhone ? (
+                <a
+                  href={`https://wa.me/${order.customerPhone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                    `Hello ${order.customerName}! ☕ Your order #${order.orderNumber} at ${order.cafe?.name || "our cafe"} for Table ${order.table.tableNumber} is ready! Please enjoy your food.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors text-center min-w-0"
+                  title="Notify customer on WhatsApp"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span className="truncate">WhatsApp</span>
+                </a>
+              ) : null}
+              {order.status === "PENDING" ? (
+                <button
+                  onClick={() => onStatusUpdate(order.id, "ACCEPTED")}
+                  disabled={isUpdating}
+                  className="flex-1 py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors min-w-0"
+                >
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>Confirm Order</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => onStatusUpdate(order.id, "SERVED")}
+                  disabled={isUpdating}
+                  className="flex-1 py-1.5 px-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors min-w-0"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Mark Served</span>
+                </button>
+              )}
               <button
                 onClick={() => onStatusUpdate(order.id, "CANCELLED", "Declined by kitchen")}
                 disabled={isUpdating}
@@ -1755,55 +1674,6 @@ function OrderCard({
                 title="Decline / Reject order"
               >
                 <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          {order.status === "ACCEPTED" && (
-            <button
-              onClick={() => onStatusUpdate(order.id, "PREPARING")}
-              disabled={isUpdating}
-              className="w-full py-1.5 px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-            >
-              <Play className="w-3.5 h-3.5 shrink-0" />
-              <span>Start Prep</span>
-            </button>
-          )}
-
-          {order.status === "PREPARING" && (
-            <button
-              onClick={() => onStatusUpdate(order.id, "READY")}
-              disabled={isUpdating}
-              className="w-full py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-            >
-              <Check className="w-3.5 h-3.5 shrink-0" />
-              <span>Mark Ready</span>
-            </button>
-          )}
-
-          {order.status === "READY" && (
-            <div className="flex items-center gap-1.5 w-full">
-              {order.customerPhone ? (
-                <a
-                  href={`https://wa.me/${order.customerPhone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
-                    `Hello ${order.customerName}! ☕ Your order #${order.orderNumber} at ${order.cafe?.name || "our cafe"} for Table ${order.table.tableNumber} is FRESHLY PREPARED & READY! Please enjoy your food.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors text-center min-w-0"
-                  title="Notify customer on WhatsApp"
-                >
-                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span className="truncate">WhatsApp</span>
-                </a>
-              ) : null}
-              <button
-                onClick={() => onStatusUpdate(order.id, "SERVED")}
-                disabled={isUpdating}
-                className={`${order.customerPhone ? "flex-1" : "w-full"} py-1.5 px-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors min-w-0`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Serve</span>
               </button>
             </div>
           )}
